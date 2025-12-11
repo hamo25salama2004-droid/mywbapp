@@ -1,0 +1,746 @@
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HAYATI - إدارة المهام المطلقة</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+    <style>
+        /* =================================
+         1. المتغيرات الأساسية والشكل المطلق (تم الحفاظ على الشكل الجبار)
+         ================================= */
+        :root {
+            /* وضع الألوان الفاتح (Light Mode) */
+            --primary-color: #3b5998; /* أزرق هادئ */
+            --secondary-color: #4CAF50; /* أخضر للإنجاز */
+            --background-color: #f6f8fa; /* خلفية ناعمة */
+            --card-background: #ffffff;
+            --text-color: #212529;
+            --subtle-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+            --danger-color: #e74c3c;
+            --border-radius: 16px;
+            --input-border: #ddd;
+        }
+
+        /* وضع الألوان الداكن (Dark Mode) - Deep Minimalist */
+        .dark-mode {
+            --primary-color: #8da4db; 
+            --secondary-color: #2ecc71;
+            --background-color: #1a1e27;
+            --card-background: #252b36;
+            --text-color: #ecf0f1;
+            --subtle-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+            --input-border: #3c4454;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Tajawal', sans-serif;
+            transition: background-color 0.6s ease-in-out, color 0.6s ease-in-out, box-shadow 0.4s ease-in-out, transform 0.3s;
+        }
+
+        body {
+            background-color: var(--background-color);
+            color: var(--text-color);
+            direction: rtl;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding-top: 0;
+            overflow-x: hidden;
+        }
+         
+        /* إخفاء الواجهات المبدئية */
+        .screen { 
+            display: none; 
+            opacity: 0;
+            transition: opacity 0.5s ease-in-out;
+        }
+        .screen.active {
+            display: block;
+            opacity: 1;
+        }
+
+        /* =================================
+         2. شاشة الترحيب والمصادقة (Glassmorphism + Dynamic)
+         ================================= */
+        #auth-screen-wrapper, #splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            background: linear-gradient(135deg, var(--primary-color) 0%, #4CAF50 100%);
+            transition: opacity 0.5s ease-out, visibility 0.5s;
+        }
+         
+        .auth-container {
+            background: rgba(255, 255, 255, 0.15); 
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: var(--border-radius);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            padding: 40px;
+            margin: 20px;
+            max-width: 450px;
+            width: 90%;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            color: white;
+        }
+
+        .dark-mode .auth-container {
+            background: rgba(0, 0, 0, 0.3); 
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        #splash-screen.hidden, #auth-screen-wrapper.hidden {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        /* حركات دخول المكونات */
+        @keyframes slideInDown {
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .auth-container input {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.9);
+            color: var(--text-color);
+            border: none;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 12px;
+            text-align: right;
+        }
+         
+        .auth-container .btn-primary, .auth-container .guest-button {
+            width: 100%;
+            padding: 15px;
+            border-radius: 12px;
+            font-weight: 700;
+            margin-top: 10px;
+            transition: transform 0.3s, opacity 0.3s;
+            border: none;
+            cursor: pointer;
+        }
+
+        /* =================================
+         3. الواجهة الرئيسية الجبارة (Main App)
+         ================================= */
+        #main-app {
+            max-width: 900px;
+            width: 95%;
+            padding: 40px 0;
+        }
+
+        header.app-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--card-background);
+            box-shadow: var(--subtle-shadow);
+            border-radius: var(--border-radius);
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+
+        /* الأزرار في الهيدر */
+        .header-actions button {
+            background: none;
+            border: none;
+            color: var(--text-color);
+            font-size: 1.4em;
+            margin-left: 10px;
+            cursor: pointer;
+            opacity: 0.8;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* منطقة إضافة المهام */
+        .add-task-area {
+            display: flex;
+            gap: 10px;
+            background: var(--card-background);
+            box-shadow: var(--subtle-shadow);
+            padding: 20px;
+            margin-bottom: 30px;
+            border-radius: var(--border-radius);
+        }
+
+        #task-input {
+            flex-grow: 1;
+            padding: 15px;
+            border: 1px solid var(--input-border);
+            border-radius: 12px;
+            background: var(--background-color);
+            color: var(--text-color);
+            text-align: right;
+        }
+
+        #add-task-btn {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 12px;
+            font-weight: 700;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        /* فلاتر المهام بتصميم البطاقات الصغيرة */
+        .task-filters {
+            display: flex;
+            justify-content: center; 
+            gap: 15px; 
+            margin-bottom: 30px;
+        }
+
+        .task-filters .filter-btn {
+            padding: 10px 18px;
+            border-radius: 10px;
+            transition: all 0.3s;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .task-filters .filter-btn.active {
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+         
+        /* قائمة المهام (البطاقات العائمة) */
+        #task-list {
+            list-style: none;
+            display: grid;
+            gap: 20px;
+        }
+
+        .task-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--card-background);
+            border-radius: var(--border-radius);
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+            border-right: 6px solid var(--primary-color);
+            animation: floatIn 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            padding: 20px;
+            transition: all 0.4s;
+            cursor: pointer;
+        }
+
+        @keyframes floatIn {
+            from { opacity: 0; transform: translateY(10px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .task-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+        }
+         
+        .task-item.fade-out {
+            opacity: 0;
+            transform: translateX(-100%) scale(0.5);
+        }
+
+        .task-item.completed {
+            opacity: 0.6;
+            border-right: 6px solid var(--secondary-color);
+        }
+
+        .task-content {
+            font-size: 1.2em;
+            font-weight: 700;
+            display: block;
+        }
+         
+        .task-timestamp {
+            font-size: 0.85em;
+            color: #888;
+            display: block;
+            margin-top: 5px;
+        }
+         
+        .task-actions button {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--primary-color);
+            font-size: 1.3em;
+            margin-left: 10px;
+        }
+        .task-actions .delete-btn {
+            color: var(--danger-color);
+        }
+
+        /* =================================
+         4. استجابة الأجهزة (Responsive)
+         ================================= */
+        @media (min-width: 650px) {
+            #task-list {
+                grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body class="light-mode">
+
+    <div id="splash-screen">
+        <div class="auth-container">
+            <h2 style="font-size: 3em;"><i class="fas fa-layer-group"></i> HAYATI</h2>
+            <p style="font-size: 1.2em; margin-bottom: 10px; opacity: 0.8;">التحكم المطلق بمهامك اليومية.</p>
+            <i class="fas fa-sync fa-spin" style="font-size: 1.5em; margin-top: 20px;"></i>
+        </div>
+    </div>
+
+    <div id="auth-screen-wrapper" class="hidden">
+        <div id="auth-screen" class="auth-container screen">
+            <h2 id="auth-title">تسجيل الدخول</h2>
+            
+            <form id="login-form">
+                <input type="email" placeholder="البريد الإلكتروني (لتسجيل الدخول)" required id="login-email">
+                <input type="password" placeholder="كلمة المرور (أي شيء)" required id="login-password">
+                <button type="submit" class="btn-primary" style="background-color: var(--primary-color);">
+                    <i class="fas fa-sign-in-alt"></i> الدخول
+                </button>
+            </form>
+
+            <form id="register-form" style="display: none;">
+                <input type="text" placeholder="اسم المستخدم" required id="register-name">
+                <input type="email" placeholder="البريد الإلكتروني (سيكون معرّفك)" required id="register-email">
+                <input type="password" placeholder="كلمة مرور قوية (أي شيء)" required id="register-password">
+                <button type="submit" class="btn-primary" style="background-color: var(--secondary-color);">
+                    <i class="fas fa-user-plus"></i> إنشاء حساب
+                </button>
+            </form>
+
+            <p class="auth-toggle" style="margin: 25px 0 15px;">
+                <a onclick="toggleAuthMode(true)" id="link-login" style="color: white; font-weight: bold; cursor: pointer;">سجّل الدخول</a>
+                |
+                <a onclick="toggleAuthMode(false)" id="link-register" style="color: white; font-weight: bold; cursor: pointer;">أنشئ حساب</a>
+            </p>
+
+            <button class="guest-button" onclick="loginSuccess('guest', 'ضيف HAYATI')" style="background-color: #6c757d; color: white;">
+                <i class="fas fa-ghost"></i> الدخول كضيف
+            </button>
+        </div>
+    </div>
+
+    <div id="main-app" class="screen">
+        
+        <header class="app-header">
+            <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                <div class="header-info">
+                    <h2 id="welcome-message" style="font-size: 1.6em; color: var(--primary-color);">صباح الخير، 👋</h2>
+                    <p id="current-date-time" style="font-size: 0.9em; opacity: 0.7; margin-top: 5px;"></p>
+                </div>
+                <div class="header-actions">
+                    <button id="mode-toggle" title="تبديل الوضع">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                    <button id="settings-btn" title="الإعدادات">
+                        <i class="fas fa-cog"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <div class="add-task-area">
+            <input type="text" id="task-input" placeholder="اكتب مهمة جديدة هنا (ستحفظ بتاريخ ووقت الإضافة)" required>
+            <button id="add-task-btn" title="إضافة مهمة">
+                <i class="fas fa-plus"></i>
+            </button>
+        </div>
+         
+        <div class="task-filters">
+            <button class="filter-btn active" data-filter="all" style="background-color: var(--primary-color); color: white; border: none;">كل المهام</button>
+            <button class="filter-btn" data-filter="active" style="background: var(--card-background); border: 1px solid var(--input-border); color: var(--text-color);">النشطة</button>
+            <button class="filter-btn" data-filter="completed" style="background: var(--card-background); border: 1px solid var(--input-border); color: var(--text-color);">المنجزة</button>
+        </div>
+
+        <ul id="task-list">
+             </ul>
+         
+    </div>
+
+    <script>
+        // =================================
+        // 5. دوال JavaScript الديناميكية والاحترافية (V7 - التعديل على وظائف المصادقة)
+        // =================================
+        document.addEventListener('DOMContentLoaded', () => {
+            // === العناصر الأساسية ===
+            const screens = {
+                splash: document.getElementById('splash-screen'),
+                authWrapper: document.getElementById('auth-screen-wrapper'),
+                auth: document.getElementById('auth-screen'),
+                main: document.getElementById('main-app')
+            };
+            const modeToggle = document.getElementById('mode-toggle');
+            const settingsBtn = document.getElementById('settings-btn');
+            const taskInput = document.getElementById('task-input');
+            const addTaskBtn = document.getElementById('add-task-btn');
+            const taskList = document.getElementById('task-list');
+            const filterButtons = document.querySelectorAll('.filter-btn');
+            const authTitle = document.getElementById('auth-title');
+            const loginForm = document.getElementById('login-form');
+            const registerForm = document.getElementById('register-form');
+            const linkLogin = document.getElementById('link-login');
+            const linkRegister = document.getElementById('link-register');
+
+            let currentFilter = 'all';
+            let currentUser = null; // سيحتوي على البريد الإلكتروني أو 'guest'
+            // البيانات مقسمة حسب المستخدم: { 'email': [tasks], 'guest': [tasks] }
+            let userTasksData = JSON.parse(localStorage.getItem('hayatiAllTasks')) || {};
+            // بيانات المستخدمين المحاكاة: { 'email': { name: '...', password: '...' } }
+            let userAuthData = JSON.parse(localStorage.getItem('hayatiUserAuth')) || {
+                // مستخدم افتراضي للتجربة السريعة
+                'user@test.com': { name: 'فهد (المستخدم)', password: '123456' }
+            };
+
+
+            // المهام الافتراضية للبدء
+            const defaultTasks = (timestamp) => [
+                { id: Date.now() + 1, text: "مهمة تدريبية: اكتب مهمة جديدة لترى تأثير الإضافة الديناميكي!", completed: false, timestamp: timestamp },
+                { id: Date.now() + 2, text: "ميزة جبارة: اضغط زر الدائرة لإنجاز المهمة، وشاهد تغيير الشريط الجانبي.", completed: false, timestamp: timestamp },
+                { id: Date.now() + 3, text: "ميزة: استخدم فلاتر (النشطة/المنجزة) في المنتصف لتنظيم قائمة مهامك.", completed: true, timestamp: timestamp },
+            ];
+
+            // === 1. وظائف النظام الأساسية ===
+
+            const showScreen = (screenId) => {
+                // إخفاء كل شاشات المحتوى (الواجهات الرأسية)
+                screens.auth.classList.remove('active');
+                screens.main.classList.remove('active');
+                screens.auth.style.display = 'none';
+                screens.main.style.display = 'none';
+
+                if (screenId === 'authWrapper') {
+                    // إظهار واجهة المصادقة وتغليفها
+                    screens.authWrapper.classList.remove('hidden');
+                    screens.auth.style.display = 'block';
+                    setTimeout(() => screens.auth.classList.add('active'), 50);
+                } else if (screenId === 'main') {
+                    // إخفاء غلاف المصادقة أولاً
+                    screens.authWrapper.classList.add('hidden');
+                    // إظهار الواجهة الرئيسية
+                    screens.main.style.display = 'block';
+                    setTimeout(() => screens.main.classList.add('active'), 50);
+                } else if (screenId === 'splash') {
+                    screens.splash.classList.remove('hidden');
+                }
+            };
+
+            const formatTimestamp = (dateString) => {
+                const date = new Date(dateString);
+                const options = {
+                    year: 'numeric', month: 'short', day: 'numeric',
+                    hour: '2-digit', minute: '2-digit', hour12: true
+                };
+                return date.toLocaleDateString('ar-EG', options).replace(',', ' - ');
+            };
+
+            const updateDateTime = (username = '') => {
+                const now = new Date();
+                const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: 'numeric' };
+                document.getElementById('current-date-time').textContent = now.toLocaleDateString('ar-EG', options);
+                
+                const hours = now.getHours();
+                let greeting = 'مساء الخير';
+                if (hours >= 5 && hours < 12) greeting = 'صباح الخير';
+                else if (hours >= 12 && hours < 18) greeting = 'يوم سعيد';
+                
+                document.getElementById('welcome-message').textContent = `${greeting}، ${username} 👋`;
+            };
+
+            // التحكم في عرض الشاشات
+            setTimeout(() => {
+                screens.splash.classList.add('hidden');
+                setTimeout(() => {
+                    // محاولة التحقق من وجود مستخدم مسجل مسبقاً (غير مطبق في هذا المثال، ننتقل مباشرة لصفحة الدخول)
+                    showScreen('authWrapper');
+                }, 500); 
+            }, 1800); 
+
+            // === 2. إدارة الثيم (الوضع الداكن/الفاتح) ===
+            const loadTheme = () => {
+                const savedTheme = localStorage.getItem('hayatiTheme') || 'light';
+                document.body.className = savedTheme + '-mode';
+                modeToggle.innerHTML = savedTheme === 'dark' 
+                    ? '<i class="fas fa-sun"></i>' 
+                    : '<i class="fas fa-moon"></i>';
+            };
+
+            modeToggle.addEventListener('click', () => {
+                const currentTheme = document.body.classList.contains('light-mode') ? 'light' : 'dark';
+                const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+                document.body.className = newTheme + '-mode';
+                modeToggle.innerHTML = newTheme === 'dark' 
+                    ? '<i class="fas fa-sun"></i>' 
+                    : '<i class="fas fa-moon"></i>';
+                localStorage.setItem('hayatiTheme', newTheme);
+            });
+
+            loadTheme();
+             
+            // تفعيل زر الإعدادات
+            settingsBtn.addEventListener('click', () => {
+                const action = prompt('الإعدادات:\n\nاكتب "خروج" لتسجيل الخروج.\nاكتب "حول" لمعلومات التطبيق.');
+                if (action === 'خروج') {
+                    logout();
+                } else if (action === 'حول') {
+                    alert('HAYATI V7 - تطبيق إدارة المهام المطلقة.\n(وظائف تسجيل الدخول والمهام أصبحت قاطعة!)');
+                }
+            });
+
+            const logout = () => {
+                currentUser = null;
+                clearInterval(window.dateTimeInterval); 
+                showScreen('authWrapper');
+                alert('تم تسجيل الخروج بنجاح.');
+            };
+
+            // === 3. وظائف المهام (فصل المهام) ===
+             
+            const getCurrentUserTasks = () => {
+                if (!currentUser) return [];
+                let tasks = userTasksData[currentUser];
+                 
+                // في حال كان المستخدم جديداً أو ضيفاً، ننشئ له مهام افتراضية
+                if (!tasks || tasks.length === 0) {
+                    const now = new Date().toISOString();
+                    userTasksData[currentUser] = defaultTasks(now);
+                    saveAllTasks();
+                    return userTasksData[currentUser];
+                }
+
+                return tasks;
+            };
+
+            const saveAllTasks = () => {
+                localStorage.setItem('hayatiAllTasks', JSON.stringify(userTasksData));
+            };
+            
+            const saveUserAuthData = () => {
+                localStorage.setItem('hayatiUserAuth', JSON.stringify(userAuthData));
+            };
+
+            const renderTasks = () => {
+                const tasks = getCurrentUserTasks();
+
+                taskList.innerHTML = '';
+                const filteredTasks = tasks.filter(task => {
+                    if (currentFilter === 'active') return !task.completed;
+                    if (currentFilter === 'completed') return task.completed;
+                    return true;
+                });
+
+                if (filteredTasks.length === 0 && tasks.length > 0) {
+                    taskList.innerHTML = `<p style="text-align: center; opacity: 0.6; padding: 20px;">لا توجد مهام مطابقة للفلتر (${currentFilter === 'active' ? 'النشطة' : 'المنجزة'}).</p>`;
+                    return;
+                } else if (tasks.length === 0) {
+                    taskList.innerHTML = `<p style="text-align: center; opacity: 0.6; padding: 20px;">ابدأ بإضافة أول مهمة لك! القائمة فارغة.</p>`;
+                    return;
+                }
+
+                filteredTasks.forEach((task) => {
+                    const userTasks = getCurrentUserTasks();
+                    // يجب أن نجد الفهرس الأصلي في قائمة المستخدم غير المفلترة
+                    const originalIndex = userTasks.findIndex(t => t.id === task.id);
+                    if (originalIndex === -1) return;
+
+                    const listItem = document.createElement('li');
+                    listItem.className = `task-item ${task.completed ? 'completed' : ''}`;
+                     
+                    listItem.innerHTML = `
+                        <div class="task-details" style="flex-grow: 1; margin-right: 15px; text-align: right;">
+                            <span class="task-content">${task.text}</span>
+                            <span class="task-timestamp">أُضيفت: ${formatTimestamp(task.timestamp)}</span>
+                        </div>
+                        <div class="task-actions" style="display: flex; align-items: center;">
+                            <button class="complete-btn" data-index="${originalIndex}" title="إنجاز">
+                                <i class="fas ${task.completed ? 'fa-check-circle' : 'fa-circle'}"></i>
+                            </button>
+                            <button class="delete-btn" data-index="${originalIndex}" title="حذف">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    `;
+                    taskList.appendChild(listItem);
+                });
+            };
+
+            const addTask = () => {
+                const text = taskInput.value.trim();
+                if (text) {
+                    const userTasks = userTasksData[currentUser] || []; 
+                    userTasks.unshift({ 
+                        id: Date.now(), 
+                        text, 
+                        completed: false,
+                        timestamp: new Date().toISOString()
+                    });
+                    userTasksData[currentUser] = userTasks;
+                    saveAllTasks();
+                    taskInput.value = '';
+                    renderTasks();
+                     
+                    addTaskBtn.style.transform = 'scale(1.1)';
+                    setTimeout(() => { addTaskBtn.style.transform = 'scale(1)'; }, 100);
+                }
+            };
+
+            const toggleComplete = (index) => {
+                const userTasks = getCurrentUserTasks();
+                userTasks[index].completed = !userTasks[index].completed;
+                userTasksData[currentUser] = userTasks;
+                saveAllTasks();
+                renderTasks();
+            };
+
+            const deleteTask = (index) => {
+                const itemElement = taskList.querySelector(`[data-index="${index}"]`).closest('.task-item');
+                if (!itemElement) return;
+
+                itemElement.classList.add('fade-out'); 
+
+                setTimeout(() => {
+                    const userTasks = getCurrentUserTasks();
+                    userTasks.splice(index, 1);
+                    userTasksData[currentUser] = userTasks;
+                    saveAllTasks();
+                    renderTasks();
+                }, 400); 
+            };
+
+            // ربط الإضافة والحذف والإنجاز
+            addTaskBtn.addEventListener('click', addTask);
+            taskInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    addTask();
+                }
+            });
+
+            taskList.addEventListener('click', (e) => {
+                const btn = e.target.closest('button');
+                if (!btn) return;
+                 
+                const index = btn.getAttribute('data-index');
+                if (index !== null) {
+                    const idx = parseInt(index);
+                    if (btn.classList.contains('complete-btn')) {
+                        toggleComplete(idx);
+                    } else if (btn.classList.contains('delete-btn')) {
+                        const itemElement = btn.closest('.task-item');
+                        itemElement.style.transform = 'translateX(5px) rotate(1deg)';
+                        setTimeout(() => deleteTask(idx), 100);
+                    }
+                }
+            });
+
+            // === 4. وظائف الفلترة (التبويب) ===
+            filterButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    filterButtons.forEach(b => {
+                        b.classList.remove('active');
+                        b.style.backgroundColor = 'var(--card-background)';
+                        b.style.color = 'var(--text-color)';
+                        b.style.border = '1px solid var(--input-border)';
+                    });
+                    button.classList.add('active');
+                    button.style.backgroundColor = 'var(--primary-color)';
+                    button.style.color = 'white';
+                    button.style.border = 'none';
+
+                    currentFilter = button.getAttribute('data-filter');
+                    renderTasks();
+                });
+            });
+
+            // === 5. وظائف المصادقة (Auth) وتحديد المستخدم ===
+            
+            // دالة للتبديل بين نماذج الدخول والتسجيل
+            window.toggleAuthMode = (isLogin) => {
+                if (isLogin) {
+                    loginForm.style.display = 'block';
+                    registerForm.style.display = 'none';
+                    authTitle.textContent = 'تسجيل الدخول';
+                    linkLogin.style.fontWeight = '800';
+                    linkRegister.style.fontWeight = 'normal';
+                } else {
+                    loginForm.style.display = 'none';
+                    registerForm.style.display = 'block';
+                    authTitle.textContent = 'إنشاء حساب جديد';
+                    linkLogin.style.fontWeight = 'normal';
+                    linkRegister.style.fontWeight = '800';
+                }
+            };
+
+            window.loginSuccess = (userId, username) => {
+                currentUser = userId;
+                screens.authWrapper.classList.add('hidden');
+
+                showScreen('main');
+                 
+                updateDateTime(username);
+                window.dateTimeInterval = setInterval(() => updateDateTime(username), 60000); 
+                renderTasks();
+            };
+
+            // محاكاة تسجيل الدخول
+            loginForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const email = document.getElementById('login-email').value;
+                const password = document.getElementById('login-password').value;
+                 
+                const user = userAuthData[email];
+
+                if (user && user.password === password) {
+                    window.loginSuccess(email, user.name);
+                } else {
+                    alert('خطأ في تسجيل الدخول: تحقق من البريد وكلمة المرور. (البيانات تحفظ محلياً فقط)');
+                }
+            });
+
+            // محاكاة إنشاء حساب
+            registerForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const name = document.getElementById('register-name').value.trim();
+                const email = document.getElementById('register-email').value.trim();
+                const password = document.getElementById('register-password').value.trim();
+                 
+                if (userAuthData[email]) {
+                    alert('خطأ: هذا البريد الإلكتروني مسجل بالفعل!');
+                    return;
+                }
+                if (name === '' || email === '' || password === '') {
+                     alert('جميع الحقول مطلوبة!');
+                    return;
+                }
+
+                // إضافة بيانات المستخدم
+                userAuthData[email] = { name: name, password: password };
+                saveUserAuthData();
+
+                // تهيئة المهام (ستتم بشكل افتراضي عند أول دخول عبر getCurrentUserTasks)
+                
+                alert(`تم محاكاة إنشاء الحساب بنجاح لـ ${name}! يمكنك تسجيل الدخول الآن.`);
+                document.getElementById('login-email').value = email; // ملء البريد تلقائياً
+                document.getElementById('login-password').value = ''; 
+                toggleAuthMode(true); // العودة لواجهة تسجيل الدخول
+            });
+        });
+    </script>
+</body>
+</html>
